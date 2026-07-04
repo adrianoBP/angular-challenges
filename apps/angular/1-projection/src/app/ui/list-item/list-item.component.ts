@@ -1,19 +1,25 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  inject,
   input,
+  output,
+  TemplateRef,
 } from '@angular/core';
-import { StudentStore } from '../../data-access/student.store';
-import { TeacherStore } from '../../data-access/teacher.store';
-import { CardType } from '../../model/card.model';
+
+export interface HasId {
+  id: number;
+}
 
 @Component({
   selector: 'app-list-item',
+  imports: [NgTemplateOutlet],
   template: `
     <div class="flex justify-between border border-gray-300 px-2 py-1">
-      {{ name() }}
-      <button (click)="delete(id())">
+      <ng-template
+        [ngTemplateOutlet]="customItemTemplate()"
+        [ngTemplateOutletContext]="{ $implicit: item() }"></ng-template>
+      <button (click)="delete(item().id)">
         <img class="h-5" src="assets/svg/trash.svg" alt="trash" />
       </button>
     </div>
@@ -21,19 +27,12 @@ import { CardType } from '../../model/card.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListItemComponent {
-  private teacherStore = inject(TeacherStore);
-  private studentStore = inject(StudentStore);
+  readonly item = input.required<HasId>();
+  readonly customItemTemplate = input.required<TemplateRef<any>>();
 
-  readonly id = input.required<number>();
-  readonly name = input.required<string>();
-  readonly type = input.required<CardType>();
+  onDelete = output<number>();
 
   delete(id: number) {
-    const type = this.type();
-    if (type === CardType.TEACHER) {
-      this.teacherStore.deleteOne(id);
-    } else if (type === CardType.STUDENT) {
-      this.studentStore.deleteOne(id);
-    }
+    this.onDelete.emit(id);
   }
 }
